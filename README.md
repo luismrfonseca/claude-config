@@ -35,16 +35,15 @@ O `plugin.json` não lista skills nenhum: acrescentar um é criar
 /plugin install lf-skills@lf-skills
 ```
 
-Repo privado — a máquina precisa de acesso git. Se o `owner/repo` curto falhar
-com `Permission denied (publickey)`, usa o URL HTTPS acima; `gh auth setup-git`
-instala o credential helper.
+Repo público — o URL HTTPS acima clona sem credenciais. Se o `owner/repo` curto
+falhar com `Permission denied (publickey)`, usa esse URL.
 
 ## Skills
 
 `ai-engineering` · `architecture-tradeoffs` · `auth-rbac` · `codebase-memory` ·
 `domain-architect` · `enterprise-integration` · `erp-integration` · `graphify` ·
-`headroom` · `michael` · `orchestrator` · `ponytail` · `product-owner` ·
-`qa-fitness` · `roberto-code-reviewer` · `sre-reliability`
+`headroom` · `julia-second-brain` · `michael` · `orchestrator` · `ponytail` ·
+`product-owner` · `qa-fitness` · `roberto-code-reviewer` · `sre-reliability`
 
 ### Skills de decisão (destiladas de livros)
 
