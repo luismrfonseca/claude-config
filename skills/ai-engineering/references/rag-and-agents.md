@@ -176,3 +176,20 @@ Memory retrieval is RAG over the long-term store.
 - [ ] Prompt: answer only from context, cite chunk IDs, explicit "not found" behaviour; retrieved text treated as untrusted data.
 - [ ] Evals: retrieval precision/recall set, faithfulness judge, end-to-end task success, "answer not in corpus" slice.
 - [ ] Ops: index refresh strategy and re-embedding cost; log query, retrieved IDs, scores, prompt version; cache frequent queries.
+
+## Field notes: Postgres retrieval
+
+> Field notes: caught as errors in eval runs (2026-10 to 2026-12). Practice, not from the book. Each claim's status is in the verification log at the end of this file.
+
+- Postgres full-text search does not keep identifiers such as `ERR_SYNC_409` whole under any text-search config: the default parser splits on the underscores (`err`, `sync`, `409`) and `simple` only skips stemming. A `plainto_tsquery` for the identifier therefore becomes `err & sync & 409`: it still finds the right chunk, but it also matches any chunk where those three tokens appear separately, so precision is lost, not recall. `phraseto_tsquery` (`err <-> sync <-> 409`) restores adjacency. For exact identifiers the reliable path is still to extract them at ingest into their own indexed column (array or trigram) and fuse that path with the lexical and vector results. Check your own identifiers with `ts_debug`.
+
+## Verification log
+
+Checked on 2026-12-13. Status: **docs** = vendor documentation, **test** = reproduced locally, **secondary** = third-party source only, **partial** = only part of the claim could be confirmed, **absent** = no such feature found in the docs (cannot prove a negative).
+
+| Claim | Status | Evidence |
+|---|---|---|
+| Default parser splits `ERR_SYNC_409` into `err`, `sync`, `409` under the `simple` config | test | PGlite 0.6.3 `ts_debug` |
+| `plainto_tsquery` on the identifier matches chunks where the tokens are scattered | test | PGlite 0.6.3: false positive reproduced |
+| `phraseto_tsquery` rejects the scattered case and matches the real identifier | test | PGlite 0.6.3 |
+| pgvector applies filters after the approximate index scan; iterative scans since 0.8.0 | docs | pgvector docs (iterative index scans); AWS Database Blog on pgvector 0.8.0 |

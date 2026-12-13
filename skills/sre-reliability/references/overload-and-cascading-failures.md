@@ -180,9 +180,29 @@ Run your incident protocol, then in roughly this order:
 | Criticality propagation | `x-criticality` header via AsyncLocalStorage; SQS consumers default to SHEDDABLE_PLUS; interactive BFF sets CRITICAL. |
 | Deadline propagation | `x-deadline-ms` absolute epoch header; `AbortSignal.timeout(remaining - 200)` on undici/axios/pg queries; pg `statement_timeout` derived from remaining. Gotchas (practice, not from book): `SET LOCAL` only works inside a transaction (outside one it is a no-op) and does not accept bind parameters, so use `SELECT set_config('statement_timeout', $1, true)` inside `BEGIN … COMMIT`, or pass `statement_timeout` per pool/connection; `AbortSignal` does not cancel a running pg query by itself — on abort call `pg_cancel_backend(pid)` or rely on the statement timeout. Detect client disconnect with `res.on('close', () => { if (!res.writableFinished) abort() })` — on Node ≥ 16 `req.on('close')` fires as soon as the request body is consumed, so it would abort every POST. |
 | ALB/ECS gotchas | ALB `slow_start` is **not supported** with the `least_outstanding_requests` algorithm — pick one (slow start + round robin, or LOR without slow start). Listener rules have no "disabled" state; pre-build the traffic valve as a weighted forward (or fixed-response rule at low priority) you edit, not toggle. In-flight counters: decrement exactly once (guard flag), since `finish` and `close` both fire on a normal response (practice, not from book). |
+| Node/ALB timeouts and pool ceiling | Node `keepAliveTimeout` must be longer than the ALB idle timeout, otherwise the ALB reuses a socket Node just closed and clients see random 502s. Cap autoscaling so `max tasks x pool.max <= ~0.8 x max_connections`; past that, scaling out only adds load to a saturated database (practice, not from book). |
 | Cancellation | `req.on('close')` -> abort controller -> propagated to downstream fetches and DB queries. |
 | Retry budget | Token-bucket per upstream in the HTTP client wrapper: refill 10% of successful requests, retry only when a token is available; jittered exponential backoff; honour non-retriable overload marker. |
 | Process vs service health | ECS/K8s liveness = process responds; ALB target health = service can serve now (and is not shedding everything). Different endpoints. |
 | Latency vs capacity cache | ElastiCache fronting RDS: if RDS cannot take the full read load with cache empty, it is a capacity cache -- provision read replicas or warm before shifting traffic. |
 | Batch proxy / fuse | Separate target group / service for batch and internal bulk clients with its own concurrency cap. |
 | Load test to breaking point | k6/artillery against a prod-like environment with real-shaped traffic, impulse + ramp profiles, measure throughput of *successful* requests past the knee. |
+
+## Verification log
+
+Checked on 2026-12-13. Status: **docs** = vendor documentation, **test** = reproduced locally, **secondary** = third-party source only, **partial** = only part of the claim could be confirmed, **absent** = no such feature found in the docs (cannot prove a negative).
+
+| Claim | Status | Evidence |
+|---|---|---|
+| ALB slow start cannot be enabled with least outstanding requests (nor weighted random) | docs | docs.aws.amazon.com/elasticloadbalancing/latest/application/edit-target-group-attributes.html |
+| ALB listener rules have no disabled state | absent | Rule docs only offer create, edit, reorder, delete; no enabled attribute found |
+| Target keep-alive shorter than ALB idle timeout causes 502s | docs | AWS Knowledge Center: troubleshoot ALB HTTP 502 errors |
+| Node default `keepAliveTimeout` is 5 s (ALB idle default 60 s) | test | Node v22.23.5: `server.keepAliveTimeout === 5000` |
+| `req` 'close' fires once the body is read, before the response is sent | test | Node v22.23.5: `req close` at 1 ms, response at 303 ms; also nodejs/node#46666 |
+| `finish` and `close` both fire on a normal response | test | Node v22.23.5 local server |
+| `SET` / `SET LOCAL` reject bind parameters | test | PGlite 0.6.3: syntax error at `$1` |
+| `SET LOCAL` outside a transaction has no effect | test | PGlite 0.6.3: `statement_timeout` stays 0 |
+| `set_config(name, value, true)` applies inside the transaction and resets at commit | test | PGlite 0.6.3 |
+| node-postgres has no `AbortSignal` option for queries | secondary | brianc/node-postgres PR #3212 and issue #2774 still open |
+| ECS rolling deploy defaults: `maximumPercent` 200, `minimumHealthyPercent` 100 | docs | docs.aws.amazon.com/AmazonECS/latest/developerguide/service-options.html |
+| Pool ceiling `tasks x pool.max <= ~0.8 x max_connections` | heuristic | Rule of thumb, not a documented limit |

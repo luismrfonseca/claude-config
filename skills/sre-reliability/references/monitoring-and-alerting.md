@@ -141,3 +141,14 @@ Keep rule definitions separate from target lists so one rule set applies to ever
 - Avoid "magic" (auto-learned thresholds, automatic causality). Simple anomaly rules on end-user request rate are the acceptable exception because they detect one specific, severe condition quickly.
 - Keep monitoring separate from profiling, crash tracking, log analytics and load testing; integrate through stable, simple interfaces rather than one fragile mega-system.
 - The path from symptom to page to triage must be understandable by every engineer on the rotation, not just the one who built it.
+
+## Verification log
+
+Checked on 2026-12-13. Status: **docs** = vendor documentation, **test** = reproduced locally, **secondary** = third-party source only, **partial** = only part of the claim could be confirmed, **absent** = no such feature found in the docs (cannot prove a negative).
+
+| Claim | Status | Evidence |
+|---|---|---|
+| CloudWatch `PR(:t)` returns the percentage of datapoints at or below a threshold; `TC` counts datapoints in a range | docs | docs.aws.amazon.com/AmazonCloudWatch/latest/monitoring/Statistics-definitions.html |
+| Metric math has no time-shift or offset function | absent | Function list on the metric math page has none (stored copy of 2026-12-11); Logs Insights does have `offset` |
+| `RejectedConnectionCount` = connections rejected because the load balancer reached its maximum | docs | ALB CloudWatch metrics page |
+| `RequestCount` only counts requests for which a target was chosen | docs | ALB CloudWatch metrics page |

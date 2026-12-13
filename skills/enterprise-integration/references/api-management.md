@@ -231,3 +231,21 @@ Business framing first (the book insists on it): define KPIs tied to business go
 - [ ] ESB replacement scoped to transformations the gateway needs plus existing flows.
 - [ ] IAM consolidation plan with user migration strategy and app-by-app cutover.
 - [ ] Infra move last; DB as managed service if vendor supports.
+
+## Field notes: legacy feeds
+
+> Field notes: caught as errors in eval runs (2026-10 to 2026-12). Practice, not from the book. Each claim's status is in the verification log at the end of this file.
+
+- **Do not equate an ACK with the business outcome until the interface spec says so.** In HL7 v2 table 0008, `AA` means the receiving application accepted the message (`AE` = application error, `AR` = application reject). Whether "accepted" already means "the appointment now exists" depends on the sending system's interface: write it down as an assumption, confirm it against sample messages, and until then keep outbound writes in a pending state that is only cleared by evidence from the system of record (e.g. the echoed scheduling message).
+- **ACK only after durable persistence** of the inbound message, before any processing, so the sender's retry queue covers your outages and a mapping bug never blocks their feed.
+- **Batch exports are for reconciliation and backfill only.** A nightly file may correct a record only when no newer real-time message has arrived for it (compare against the export cutoff time). "The file wins" lets a stale snapshot overwrite newer state.
+
+## Verification log
+
+Checked on 2026-12-13. Status: **docs** = vendor documentation, **test** = reproduced locally, **secondary** = third-party source only, **partial** = only part of the claim could be confirmed, **absent** = no such feature found in the docs (cannot prove a negative).
+
+| Claim | Status | Evidence |
+|---|---|---|
+| HL7 v2 table 0008: `AA` = application accept, `AE` = application error, `AR` = application reject | docs | terminology.hl7.org CodeSystem v2-0008 |
+| `AA` is not proof that the booking exists | partial | Interface-specific; not stated by the standard's code table. Treat as an assumption to confirm with the hospital |
+| ACK after durable persistence; batch file only for reconciliation | design rule | Not a vendor fact; follows from at-least-once delivery |
