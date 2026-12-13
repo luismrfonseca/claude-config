@@ -42,8 +42,9 @@ falhar com `Permission denied (publickey)`, usa esse URL.
 
 `ai-engineering` · `architecture-tradeoffs` · `auth-rbac` · `codebase-memory` ·
 `domain-architect` · `enterprise-integration` · `erp-integration` · `graphify` ·
-`headroom` · `julia-second-brain` · `michael` · `orchestrator` · `ponytail` ·
-`product-owner` · `qa-fitness` · `roberto-code-reviewer` · `sre-reliability`
+`headroom` · `julia-second-brain` · `michael` · `nestjs` · `nextjs` ·
+`orchestrator` · `ponytail` · `product-owner` · `qa-fitness` ·
+`roberto-code-reviewer` · `sre-reliability`
 
 ### Skills de decisão (destiladas de livros)
 
@@ -65,6 +66,29 @@ encaminhamento nas preferências globais.
 
 Fronteira com as skills de domínio: código dentro do `domain-service` vai para
 `domain-architect` ou `erp-integration`; estas quatro são para decisões.
+
+### Skills de framework (NestJS, Next.js)
+
+`nestjs` e `nextjs` vêm só de fontes primárias, lidas a 2026-12-13: o repo da
+documentação do NestJS (commit `1c631a3`, v12) e a documentação que vem dentro
+do pacote `next@16.5.1`. Não têm convenções de nenhum projeto.
+
+- `nestjs` é completa: onde pôr a lógica (middleware, guard, interceptor, pipe,
+  filter), scopes, shutdown e health checks, os pacotes de reliability da v12 e
+  o upgrade v11→v12.
+- `nextjs` é fina de propósito: manda ler a documentação instalada em
+  `node_modules/next/dist/docs/` e acrescenta a checklist de self-hosting. A
+  própria documentação do Next.js reporta melhores resultados com docs
+  empacotados do que com skills de conhecimento.
+
+Eval por amostra (um caso por skill, com e sem skill): qualidade igual, 7/7 e
+6/6 em ambos os lados. O modelo sem skill chegou às mesmas respostas a
+pesquisar a documentação. O que muda é o custo: no caso NestJS, 10 tool calls e
+80 s com a skill contra 42 e 201 s sem ela; no caso Next.js, 18 e 121 s contra
+30 e 192 s. Sem sinal de qualidade, não se escalou a avaliação.
+
+Rever ao subir de major em qualquer das duas frameworks, ou ao fim de seis
+meses.
 
 ### Avisos
 
