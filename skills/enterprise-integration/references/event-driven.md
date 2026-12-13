@@ -45,7 +45,7 @@ Start from the **value of the message** and the **availability coupling** you ca
 
 Choosing: broadcast → topic; work distribution → queue or consumer group; rate mismatch with a fragile target → store-and-forward.
 
-AWS mapping and two facts that are commonly misstated (practice, not from book): SQS standard = queue pub/sub; SNS→SQS fan-out = topic pub/sub; Kafka/MSK consumer group = shared subscription. SQS FIFO ordering is per *message group*, but the throughput quota (300 msg/s, or 3,000 with batching; higher in high-throughput mode) is per *queue*, not per group. A message group also does not give you a single active consumer: with several consumers polling, one group's messages are delivered to one consumer at a time, but nothing stops a different consumer taking the next batch — for a true single writer toward a legacy target use a leader lock (e.g. Postgres advisory lock) or one worker.
+AWS mapping and two facts that are commonly misstated (practice, not from book): SQS standard = queue pub/sub; SNS→SQS fan-out = topic pub/sub; Kafka/MSK consumer group = shared subscription. SQS FIFO ordering is per *message group*, but in the default (non-high-throughput) mode the quota is 300 transactions per second per API action for the *queue* (3,000 messages/s with batches of 10), not per message group. High-throughput mode raises it and partitions by message group ID. A message group also does not give you a single active consumer: with several consumers polling, one group's messages are delivered to one consumer at a time, but nothing stops a different consumer taking the next batch — for a true single writer toward a legacy target use a leader lock (e.g. Postgres advisory lock) or one worker.
 
 ---
 
@@ -272,3 +272,28 @@ Use this as the target picture when the user's platform must offer REST + live u
 - [ ] Async APIs described with AsyncAPI and published in the portal; gateway enforces authn/rate limits on them.
 - [ ] CDC: detection method chosen, schema-change handling in propagation, initial snapshot plan.
 - [ ] Correlation ID flows gateway → event headers → consumer logs/traces.
+
+## Field notes
+
+> Field notes: caught as errors in eval runs (2026-10 to 2026-12). Practice, not from the book. Each claim's status is in the verification log at the end of this file.
+
+- **SQS FIFO deduplication** only covers a 5-minute window. A source that resends after a longer outage is not deduplicated by the queue: keep a consumer-side dedupe key in the database.
+- **Single writer on ECS**: `desiredCount: 1` does not guarantee one writer. A rolling deploy (default `maximumPercent` 200) briefly runs two tasks. Hold a leader lock (e.g. Postgres advisory lock) in the writer itself.
+- **Payments when the flow goes async**: strong customer authentication (SCA / 3-D Secure) needs the customer present. Authorize in the synchronous checkout step, capture later from the worker, and void the authorization if a step fails before capture. Never run the first authorization in a background consumer.
+- **Outbox and tracing**: store the trace context in the outbox row so the relay can copy it into the message headers; otherwise the trace breaks at the relay.
+- **Push channels behind a load balancer**: socket.io with HTTP long-polling enabled (the default) needs sticky sessions regardless of the Redis adapter. Either restrict clients to the WebSocket transport or enable stickiness. SSE has no such requirement.
+
+## Verification log
+
+Checked on 2026-12-13. Status: **docs** = vendor documentation, **test** = reproduced locally, **secondary** = third-party source only, **partial** = only part of the claim could be confirmed, **absent** = no such feature found in the docs (cannot prove a negative).
+
+| Claim | Status | Evidence |
+|---|---|---|
+| SQS FIFO default quota: 300 TPS per API action (3,000 msg/s with batching), per queue | docs | SQS message quotas; Troubleshoot FIFO throttling |
+| SQS FIFO deduplication window is 5 minutes | docs | SQS FIFO key terms; Outage recovery scenarios |
+| A message group does not pin one consumer | partial | Docs describe per-group ordering and in-flight blocking, not consumer affinity; single-consumer absence is inferred |
+| ECS `maximumPercent` default 200, so `desiredCount: 1` runs two tasks during a rolling deploy | docs | ECS service parameters best practices |
+| SCA authentication must happen while the customer is on-session; authorize then capture later | docs | stripe.com/guides/sca-payment-flows; docs.stripe.com/payments/place-a-hold-on-a-payment-method |
+| socket.io needs sticky sessions when HTTP long-polling is enabled, even with the Redis adapter | docs | socket.io/docs/v4/using-multiple-nodes |
+| Kafka transactions span Kafka topics only, not external systems | secondary | Community write-ups consistent with Confluent's EOS description |
+| KafkaJS unmaintained; Confluent JS client generally available | secondary + docs | Third-party comparison (Aug 2026); Confluent GA announcement and changelog |

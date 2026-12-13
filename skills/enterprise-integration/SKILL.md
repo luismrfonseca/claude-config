@@ -14,7 +14,7 @@ Vendor-neutral synthesis of SolArch ch. 4 (API management, hybrid integration), 
 3. Answer shape for a design question: component diagram (ASCII/Mermaid) for their case → data flow per edge → fits / avoid / trade-offs → checklist items they still have to decide.
 4. The `(SolArch ch. N)` citations and `(practice, not from book)` tags inside the reference files exist so *you* can tell book-backed pattern from added practice while reasoning. They are not for the deliverable: a design doc that cites a book the user never mentioned reads as noise and undermines trust. Keep provenance out of the output unless the user asks where a rule comes from.
 5. Separate what the user told you from what you infer. Things like "nothing is idempotent today", "the SaaS is rate-limited", "the ERP pushes SIU messages" are assumptions until stated — write them as such ("Assumption: …, verify with …"), never as observed facts about their system.
-6. Node.js client choices go stale fast; flag maintenance status when you name one. At time of writing KafkaJS is effectively unmaintained — prefer `@confluentinc/kafka-javascript` (librdkafka-based) for new work and say why (practice, not from book).
+6. Node.js client choices go stale fast; flag maintenance status when you name one. At time of writing KafkaJS is effectively unmaintained (latest release v2.2.4; no commits to main since August 2024 according to third-party reports, checked 2026-12-13), while Confluent's client is generally available — prefer `@confluentinc/kafka-javascript` (librdkafka-based) for new work and say why (practice, not from book).
 
 ## Pattern catalogue
 

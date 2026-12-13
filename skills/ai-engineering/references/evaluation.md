@@ -205,3 +205,19 @@ Return JSON: {"label": "...", "evidence": "<quoted span or 'none'>", "reason": "
 ```
 
 Run at temperature 0, pinned model version, both A/B orderings for pairwise variants, and log the full config with each run.
+
+## Field notes: gates and confidence
+
+> Field notes: caught as errors in eval runs (2026-10 to 2026-12). Practice, not from the book. Each claim's status is in the verification log at the end of this file.
+
+- A regression gate of the form "fail if the metric drops more than N points" on a few hundred examples mostly measures noise. Gate on a paired comparison with a bootstrap confidence interval, or size the set for the difference you need to detect (see the sample-size heuristic above).
+- A model's self-reported confidence is poorly calibrated. Do not use it as the trigger to escalate to a stronger model; use deterministic validators (schema, arithmetic invariants, checksums) or logprobs where the API exposes them.
+
+## Verification log
+
+Checked on 2026-12-13. Status: **docs** = vendor documentation, **test** = reproduced locally, **secondary** = third-party source only, **partial** = only part of the claim could be confirmed, **absent** = no such feature found in the docs (cannot prove a negative).
+
+| Claim | Status | Evidence |
+|---|---|---|
+| Verbalised confidence from LLMs is systematically overconfident | papers | arXiv 2306.13063 (Xiong et al.); arXiv 2604.01457 |
+| Fixed-points regression gates on small sets measure noise | method | Statistical argument, not a vendor fact; see the bootstrap check above |

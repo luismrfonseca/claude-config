@@ -31,7 +31,7 @@ Consequences: output length is the dominant latency and cost driver; long contex
 | Metric | Definition | Notes |
 |---|---|---|
 | **TTFT** | time to first token (≈ prefill) | depends on input length; must feel instant for chat; users tolerate more for long-document tasks |
-| **TPOT** | time per output token after the first (also TBT, ITL) | streaming only needs to beat reading speed: ~6–8 tokens/s (~120 ms/token) is the *floor* for a readable UI — not a typical serving speed. Hosted frontier APIs usually decode at roughly 30–100+ tokens/s (~10–30 ms/token) (practice, not from book). Sanity-check: output_tokens × TPOT + TTFT must roughly reproduce the observed latency |
+| **TPOT** | time per output token after the first (also TBT, ITL) | streaming only needs to beat reading speed: ~6–8 tokens/s (~120 ms/token) is the *floor* for a readable UI — not a typical serving speed. Third-party benchmarks during 2026 put mainstream hosted models at roughly 50–200 tokens/s (~5–20 ms/token), with specialised inference hardware far above that; these figures move every few months, so measure your own endpoint (practice, not from book; checked 2026-12-13). Sanity-check: output_tokens × TPOT + TTFT must roughly reproduce the observed latency |
 | **Total latency** | TTFT + TPOT × output tokens | same total can feel different: fast first token + slower stream vs the reverse; test with users |
 | **Time to publish** | TTFT as the *user* sees it | with CoT/agents, internal tokens start early but the user waits for the final answer; measure the user-visible number |
 | **Throughput** | output tokens/s (count input and output separately); tokens/s/user; completed requests/min (RPM, since requests take seconds) | maps directly to cost: $2/h at 100 tok/s ≈ $5.56 per 1M output tokens; add prefill cost per request |
@@ -112,3 +112,20 @@ Inference-specialised chips favour lower precision and faster memory over capaci
 2. Prompt caching; shorter prompts; fewer examples (or finetune them in); batch API for anything not interactive; response cache for repeated queries.
 3. Smaller/distilled model behind a router; judge on a sample instead of 100%.
 4. Self-host only when steady volume makes GPU utilisation high enough to beat per-token pricing, and you have the team to run it.
+
+## Field notes: prompt caching
+
+> Practice, not from the book. Checked against provider docs on 2026-12-13; minimums change per model release.
+
+- Caching is a prefix match and the match is exact: any change before the cache point (a timestamp, a reordered tool, whitespace) recomputes everything after it. Put static content first and per-request values after it.
+- Each model has a minimum cacheable prefix length (1,024, 2,048 or 4,096 tokens depending on the model, at the time of checking). A prefix below the minimum is silently not cached: there is no error, only a zero in the cache-write usage field. Check the minimum for the model you route to, especially when a router sends traffic to a smaller model, and verify the hit rate from the usage fields.
+
+## Verification log
+
+Checked on 2026-12-13. Status: **docs** = vendor documentation, **test** = reproduced locally, **secondary** = third-party source only, **partial** = only part of the claim could be confirmed, **absent** = no such feature found in the docs (cannot prove a negative).
+
+| Claim | Status | Evidence |
+|---|---|---|
+| Prompt cache match is exact on the prefix | docs | code.claude.com/docs/en/prompt-caching; platform.claude.com prompt caching |
+| Minimum cacheable prefix is model-dependent (1,024 to 4,096 tokens) | docs | Anthropic prompt caching docs; exact values differ by model generation |
+| Hosted decode speed roughly 50 to 200 tokens/s | secondary | Third-party benchmarks from 2026; indicative only |
