@@ -12,7 +12,7 @@
       "name": "lf-skills",
       "source": "./",
       "description": "Code review, knowledge graph, modo lazy senior dev, compressão de contexto, os skills de domínio (ERP, auth/RBAC, QA, product owner) skills de decisão (arquitetura, SRE, AI engineering, integração) e de framework (NestJS, Next.js)",
-      "version": "0.3.0",
+      "version": "0.4.0",
       "keywords": ["code-review", "knowledge-graph", "yagni", "contexto", "erp", "architecture", "sre", "llm", "integration", "nestjs", "nextjs"]
     }
   ]

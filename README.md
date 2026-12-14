@@ -40,7 +40,7 @@ falhar com `Permission denied (publickey)`, usa esse URL.
 
 ## Skills
 
-`ai-engineering` · `architecture-tradeoffs` · `auth-rbac` · `codebase-memory` ·
+`ai-engineering` · `architecture-tradeoffs` · `auth-rbac` · `code-patterns` · `codebase-memory` ·
 `domain-architect` · `enterprise-integration` · `erp-integration` · `graphify` ·
 `headroom` · `julia-second-brain` · `michael` · `nestjs` · `nextjs` ·
 `orchestrator` · `ponytail` · `product-owner` · `qa-fitness` ·
@@ -89,6 +89,14 @@ pesquisar a documentação. O que muda é o custo: no caso NestJS, 10 tool calls
 
 Rever ao subir de major em qualquer das duas frameworks, ou ao fim de seis
 meses.
+
+### Skill de critério de código (`code-patterns`)
+
+Catálogo próprio de regras para desenvolvimento e code review em TypeScript:
+design patterns GoF (usar quando, evitar quando, forma idiomática em TS, sinais
+em review), idioms de TypeScript e Clean Code, com severidade por comentário e
+tags (`[GoF:…]`, `[TS:…]`, `[CC:…]`). Carrega a pedido; o resumo que vale
+sempre fica nas rules do utilizador. Não foi avaliada com evals.
 
 ### Avisos
 
