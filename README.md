@@ -1,7 +1,8 @@
 # claude-config
 
 Espelho versionado de `~/.claude`, com `.gitignore` deny-by-default: só
-`skills/`, o `README.md` e os manifestos de `.claude-plugin/` são tracked. Tudo
+`skills/`, `rules/`, o `README.md` e os manifestos de `.claude-plugin/` são
+tracked. Tudo
 o resto (credenciais, transcripts, estado local) fica de fora por omissão.
 
 ## Também é um marketplace de plugins
@@ -37,6 +38,24 @@ O `plugin.json` não lista skills nenhum: acrescentar um é criar
 
 Repo público — o URL HTTPS acima clona sem credenciais. Se o `owner/repo` curto
 falhar com `Permission denied (publickey)`, usa esse URL.
+
+## Rules
+
+`rules/rules.md` é o ficheiro de rules do utilizador (`~/.claude/rules/`):
+encaminhamento explícito para as skills, regras para entregáveis e o resumo de
+critério de código. Carrega em todas as sessões, por isso mantém-se curto; o
+conhecimento técnico fica nas `references/` das skills.
+
+O plugin **não** instala rules: não são um componente de plugin. Numa máquina com
+`~/.claude` clonado a partir deste repo chega por `git pull`; noutra, copia-se:
+
+```bash
+mkdir -p ~/.claude/rules
+curl -fsSL https://raw.githubusercontent.com/luismrfonseca/claude-config/main/rules/rules.md -o ~/.claude/rules/rules.md
+```
+
+Em sessões na web o ficheiro não existe, e sem ele as skills de decisão não
+disparam sozinhas: invoca-as pelo nome.
 
 ## Skills
 
